@@ -32,6 +32,13 @@ switch accounts in one click, or give a tab its own account.
 | `popup.*` | Toolbar popup |
 | `options.*` | Settings page (site groups, backup) |
 
+## Test
+`node tests/e2e/run.js` runs the real extension in Chrome against a small local test site
+(`tests/e2e/server.js`) and checks every flow: switching accounts, separate-account tabs
+(login, logout, API calls, `document.cookie`, `localStorage`, subdomains, links), switching inside
+a separate tab, right-click open, cleanup and backups. Needs Node 22+ and Google Chrome;
+add `--headed` to watch it.
+
 ## Release
 - `python3 scripts/make_icons.py` – regenerate icons
 - `python3 scripts/render_store_images.py` – regenerate store screenshots and promo tiles (needs Chrome and Pillow)
