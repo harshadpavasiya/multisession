@@ -217,6 +217,7 @@ async function refresh() {
   $('domain').textContent = state.label || state.domain;
   const separateTab = !!state.tabSid;
   $('newBtn').hidden = separateTab;
+  $('newInTabBtn').hidden = !separateTab;
   // The live login is auto-saved once a session is active.
   $('saveBtn').hidden = separateTab || !!state.activeId;
   const showSearch = state.sessions.length >= SEARCH_MIN_ACCOUNTS;
@@ -242,6 +243,7 @@ $('search').addEventListener('keydown', (e) => {
 $('newBtn').addEventListener('click', () => run('newSession', {}, true));
 $('saveBtn').addEventListener('click', () => run('saveCurrent'));
 $('newTabBtn').addEventListener('click', () => run('openInNewTab', {}, true));
+$('newInTabBtn').addEventListener('click', () => run('newAccountInTab', {}, true));
 $('normalBtn').addEventListener('click', () => run('returnToNormal', {}, true));
 $('backupBtn').addEventListener('click', () => { chrome.runtime.openOptionsPage(); window.close(); });
 

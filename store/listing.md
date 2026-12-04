@@ -45,6 +45,7 @@ A DIFFERENT ACCOUNT IN EVERY TAB
 • Open a separate tab with another account and use both at the same time
 • The tab title shows which account a tab uses, for example "[Work] Inbox"
 • Links you open from that tab keep the same account
+• "+ New account in this tab" starts a fresh login in a separate tab without touching your other tabs
 
 RIGHT-CLICK MENU
 • Right-click a link or page and choose "Open in new tab as…" any saved account
