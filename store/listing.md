@@ -128,18 +128,16 @@ Then certify all three:
 
 ---
 
-## 3. Test instructions for the reviewer (Distribution → Test instructions)
+## 3. Test instructions for the reviewer (Distribution → Test instructions, max 500 characters)
 
 ```
-No account or login with the developer is needed. Use any website where you have two accounts, or a site where you can create free test accounts.
-
-1. Open the website and log in with account A.
-2. Click the MultiSession toolbar icon → "+ New session". The site reloads logged out.
-3. Log in with account B.
-4. Click the icon and click the first account: the site reloads logged in as account A.
-5. Click the icon → "+ New separate tab": a new tab opens logged out. Log in with another account; the first tab keeps its own account. The new tab title starts with "[Account N]".
-6. Right-click a link on the site → "Open link in new tab as" → choose an account.
-7. Settings (the "Backup" button in the popup) shows site groups and encrypted backup export/import.
+No login with us needed. Use any site where you have 2 accounts.
+1. Log in with account A.
+2. Click the MultiSession icon > "+ New session". Site reloads logged out; log in with account B.
+3. Click the icon, pick the first account: you are account A again.
+4. Click "+ New separate tab": new tab opens logged out. Log in there; other tabs keep their account.
+5. Right-click a link > "Open link in new tab as".
+6. "Backup" button: site groups and backups.
 ```
 
 ---
