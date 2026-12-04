@@ -38,3 +38,9 @@ switch accounts in one click, or give a tab its own account.
 - `./scripts/package.sh` – build `dist/multisession-<version>.zip` for upload
 - Store texts, permission justifications and the submit checklist: `store/listing.md`
 - Privacy policy: `docs/privacy-policy.html`, published with GitHub Pages at https://harshadpavasiya.github.io/multisession/privacy-policy.html
+
+## Contributing
+`main` is protected: changes go through a pull request and need a review from @harshadpavasiya before they can be merged. Direct pushes to `main` are blocked.
+
+## License
+[MIT](LICENSE) © 2026 Pavasiya Infotech
