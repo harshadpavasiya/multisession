@@ -15,9 +15,11 @@ const ISO_RESOURCE_TYPES = [
   'xmlhttprequest', 'ping', 'csp_report', 'media', 'websocket', 'other'
 ];
 const ISO_COLOR = '#16a34a';
-const RULES_PER_TAB = 20; // must be >= MAX_GROUP_DOMAINS; rule ids are tabId * RULES_PER_TAB + i
+// Each separate tab gets a block of RULES_PER_TAB rule ids starting at its ruleBase.
+// (Rule ids must be small integers; Chrome tab ids can be too large to derive them from.)
+const RULES_PER_TAB = 20; // must be >= MAX_GROUP_DOMAINS
 
-const isoTabs = new Map();   // tabId -> { key, domains, sid }
+const isoTabs = new Map();   // tabId -> { key, domains, sid, ruleBase }
 const isoStores = new Map(); // sid -> { key, name, color, cookies }
 const isoDirty = new Set();
 let isoFlushTimer = null;
@@ -124,7 +126,15 @@ async function releaseIsoStore(sid) {
 
 // ---------- Network rules ----------
 
-const ruleIdsFor = (tabId) => Array.from({ length: RULES_PER_TAB }, (_, i) => tabId * RULES_PER_TAB + i);
+// Lowest free block of rule ids (1, 21, 41, ...).
+function allocRuleBase() {
+  const used = new Set([...isoTabs.values()].map((t) => t.ruleBase));
+  let base = 1;
+  while (used.has(base)) base += RULES_PER_TAB;
+  return base;
+}
+
+const ruleIdsFor = (t) => Array.from({ length: RULES_PER_TAB }, (_, i) => t.ruleBase + i);
 
 async function applyIsoRule(tabId) {
   const t = isoTabs.get(tabId);
@@ -137,7 +147,7 @@ async function applyIsoRule(tabId) {
   const addRules = t.domains.slice(0, RULES_PER_TAB).map((domain, i) => {
     const value = CU.cookieHeader(st.cookies.filter((c) => hostWithin(c.domain.replace(/^\./, ''), domain)));
     return {
-      id: tabId * RULES_PER_TAB + i,
+      id: t.ruleBase + i,
       priority: 1,
       action: {
         type: 'modifyHeaders',
@@ -149,7 +159,7 @@ async function applyIsoRule(tabId) {
       condition: { tabIds: [tabId], requestDomains: [domain], resourceTypes: ISO_RESOURCE_TYPES }
     };
   });
-  await chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: ruleIdsFor(tabId), addRules });
+  await chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: ruleIdsFor(t), addRules });
 }
 
 async function isoStoreChanged(sid) {
@@ -200,11 +210,19 @@ async function setTabMarker(tabId, domains, state) {
 
 async function isolateTab(tabId, site, sid) {
   const prev = isoTabs.get(tabId);
-  isoTabs.set(tabId, { key: site.key, domains: site.domains, sid });
-  await saveIsoTabs();
-  await isoStore(site.key, sid);
-  await applyIsoRule(tabId);
-  await syncIsoContentScripts();
+  const ruleBase = prev && prev.ruleBase ? prev.ruleBase : allocRuleBase();
+  isoTabs.set(tabId, { key: site.key, domains: site.domains, sid, ruleBase });
+  try {
+    await saveIsoTabs();
+    await isoStore(site.key, sid);
+    await applyIsoRule(tabId);
+    await syncIsoContentScripts();
+  } catch (e) {
+    // Never leave a tab marked "separate" without working rules: it would use the shared login.
+    if (prev) isoTabs.set(tabId, prev); else isoTabs.delete(tabId);
+    await saveIsoTabs().catch(() => {});
+    throw e;
+  }
   if (prev && prev.sid !== sid) await releaseIsoStore(prev.sid);
 }
 
@@ -213,7 +231,7 @@ async function unisolateTab(tabId) {
   if (!t) return;
   isoTabs.delete(tabId);
   await saveIsoTabs();
-  await chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: ruleIdsFor(tabId) });
+  if (t.ruleBase) await chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: ruleIdsFor(t) });
   await syncIsoContentScripts();
   await releaseIsoStore(t.sid);
 }
@@ -243,7 +261,12 @@ async function openInNewTab(tabId, sid, url) {
 
   // Start on a blank page so the rules are in place before the first request to the site.
   const tab = await chrome.tabs.create({ url: 'about:blank', index: src.index + 1, windowId: src.windowId, active: true });
-  await isolateTab(tab.id, site, session.id);
+  try {
+    await isolateTab(tab.id, site, session.id);
+  } catch (e) {
+    chrome.tabs.remove(tab.id).catch(() => {}); // don't leave a tab that silently uses the shared login
+    throw e;
+  }
   await chrome.tabs.update(tab.id, { url: targetUrl });
   await updateBadge(tab.id);
 }
@@ -302,15 +325,9 @@ async function isoPageSetCookie(m, sender) {
 
 // ---------- Capturing cookies the server sets ----------
 
-// A login often answers with "302 + Set-Cookie". Chrome may follow the redirect before
-// our rule is updated; if so, we load the redirect target again with the new cookies.
-const isoRedirects = new Map(); // requestId -> { tabId, done, sentEarly, url }
-const isoLastAutoReload = new Map();
-
-chrome.webRequest.onSendHeaders.addListener((d) => {
-  const r = isoRedirects.get(d.requestId);
-  if (r && !r.done) { r.sentEarly = true; r.url = d.url; }
-}, { urls: ['<all_urls>'], types: ['main_frame'] });
+// Cookie updates still being processed, per tab.
+const isoPending = new Map(); // tabId -> Promise
+const isoRenavs = new Map(); // tabId -> [{ url, at }] recent automatic reloads (loop guard)
 
 chrome.webRequest.onHeadersReceived.addListener((d) => {
   if (d.tabId < 0) return;
@@ -319,46 +336,80 @@ chrome.webRequest.onHeadersReceived.addListener((d) => {
     .flatMap((h) => String(h.value || '').split('\n'))
     .filter(Boolean);
   if (!lines.length) return;
-
-  // Register synchronously, before the redirect can be followed.
-  let redirect = null;
-  if (d.type === 'main_frame' && d.statusCode >= 300 && d.statusCode < 400) {
-    redirect = { tabId: d.tabId, done: false, sentEarly: false, url: null };
-    isoRedirects.set(d.requestId, redirect);
-  }
-  handleIsoResponse(d, lines, redirect).catch((e) => console.warn('MultiSession: cookie capture failed', e));
+  // Registered synchronously so a request that follows (e.g. a redirect) can wait for it.
+  const p = handleIsoResponse(d, lines).catch((e) => console.warn('MultiSession: cookie capture failed', e));
+  isoPending.set(d.tabId, Promise.all([isoPending.get(d.tabId), p]));
 }, { urls: ['<all_urls>'] }, ['responseHeaders', 'extraHeaders']);
 
-async function handleIsoResponse(d, lines, redirect) {
+async function handleIsoResponse(d, lines) {
   await isoReady;
   const t = isoTabs.get(d.tabId);
   let url;
-  try { url = new URL(d.url); } catch { url = null; }
-  if (!t || !url || !hostInSite(url.hostname, t.domains)) {
-    if (redirect) isoRedirects.delete(d.requestId);
-    return;
-  }
+  try { url = new URL(d.url); } catch { return; }
+  if (!t || !hostInSite(url.hostname, t.domains)) return;
   const st = await isoStore(t.key, t.sid);
   for (const line of lines) {
     const c = CU.parseSetCookie(line, url);
     if (c) st.cookies = CU.applyCookie(st.cookies, c);
   }
   await isoStoreChanged(t.sid);
+}
 
-  if (redirect) {
-    redirect.done = true;
-    setTimeout(() => isoRedirects.delete(d.requestId), 30000);
-    const last = isoLastAutoReload.get(d.tabId) || 0;
-    if (redirect.sentEarly && redirect.url && Date.now() - last > 10000) {
-      isoLastAutoReload.set(d.tabId, Date.now());
-      chrome.tabs.update(d.tabId, { url: redirect.url }).catch(() => {});
+// A login often answers "302 + Set-Cookie"; Chrome can follow the redirect before the
+// tab's rule has the new cookie. onSendHeaders reports the cookies Chrome really sent
+// (including our rule's changes), so compare them with what the tab should have sent
+// and, if a page load went out with outdated cookies, load it again once.
+const cookiePairs = (header) => new Set(String(header || '').split(/;\s*/).filter(Boolean));
+
+chrome.webRequest.onSendHeaders.addListener((d) => {
+  if (d.tabId < 0 || d.method !== 'GET') return;
+  verifySentCookies(d).catch((e) => console.warn('MultiSession: cookie check failed', e));
+}, { urls: ['<all_urls>'], types: ['main_frame'] }, ['requestHeaders', 'extraHeaders']);
+
+async function verifySentCookies(d) {
+  await isoReady;
+  const t = isoTabs.get(d.tabId);
+  if (!t) return;
+  let url;
+  try { url = new URL(d.url); } catch { return; }
+  const domain = t.domains.find((dm) => hostWithin(url.hostname, dm));
+  if (!domain) return;
+  await isoPending.get(d.tabId); // let cookie updates from earlier responses finish
+  const st = isoStores.get(t.sid);
+  if (!st) return;
+
+  const sentHeader = (d.requestHeaders || []).find((h) => h.name.toLowerCase() === 'cookie');
+  const sent = cookiePairs(sentHeader && sentHeader.value);
+  const expected = cookiePairs(CU.cookieHeader(st.cookies.filter((c) => hostWithin(c.domain.replace(/^\./, ''), domain))));
+  const same = sent.size === expected.size && [...expected].every((p) => sent.has(p));
+  if (same) return;
+
+  // Loop guard: once per page within 2 s, at most 3 times per tab within 30 s.
+  const now = Date.now();
+  const recent = (isoRenavs.get(d.tabId) || []).filter((r) => now - r.at < 30000);
+  if (recent.length >= 3 || recent.some((r) => r.url === d.url && now - r.at < 2000)) return;
+  recent.push({ url: d.url, at: now });
+  isoRenavs.set(d.tabId, recent);
+  await applyIsoRule(d.tabId);
+  // Chrome ignores a new navigation to the URL it is still loading, so wait until the
+  // outdated page has loaded, then reload it (only if the tab is still on that page).
+  const sameUrl = (a, b) => a.split('#')[0] === b.split('#')[0];
+  for (let i = 0; i < 150; i++) {
+    const tab = await chrome.tabs.get(d.tabId).catch(() => null);
+    if (!tab || (tab.url && !sameUrl(tab.url, d.url) && tab.status === 'complete')) return;
+    if (tab.status === 'complete') {
+      await chrome.tabs.reload(d.tabId).catch(() => {});
+      return;
     }
+    await new Promise((r) => setTimeout(r, 100));
   }
 }
 
 // ---------- Tab lifecycle ----------
 
 chrome.tabs.onRemoved.addListener((tabId) => {
+  isoRenavs.delete(tabId);
+  isoPending.delete(tabId);
   exclusive(async () => {
     await isoReady;
     if (isoTabs.has(tabId)) await unisolateTab(tabId);
