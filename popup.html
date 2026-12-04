@@ -1,0 +1,46 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <button id="backupBtn" class="header-link" title="Export or import your sessions">Backup</button>
+    <div class="title">MultiSession</div>
+    <div id="domain" class="domain"></div>
+  </header>
+
+  <main>
+    <div id="unsupported" class="empty" hidden>
+      Open a normal website (http/https) to manage its accounts.
+    </div>
+
+    <div id="content" hidden>
+      <div id="tabBanner" class="banner" hidden>
+        <div>This tab uses its own account: <b id="tabAccount"></b></div>
+        <button id="normalBtn" class="link-btn">Make it a normal tab</button>
+      </div>
+      <div id="searchBox" class="search" hidden>
+        <input type="search" id="search" placeholder="Search accounts…" autocomplete="off">
+      </div>
+      <ul id="list"></ul>
+      <div id="noMatch" class="empty" hidden>No accounts match your search.</div>
+      <div id="empty" class="empty" hidden>
+        No saved accounts for this site yet.<br>
+        Log in, then click <b>New session</b> to add another account.
+      </div>
+    </div>
+    <div id="error" class="error" hidden></div>
+  </main>
+
+  <footer id="actions" hidden>
+    <button id="saveBtn" class="secondary" title="Save the current login as a session">Save current</button>
+    <button id="newBtn" class="primary" title="Save current login and open a clean session in this tab">+ New session</button>
+    <button id="newTabBtn" class="secondary" title="Open a new tab with its own, separate account">+ New separate tab</button>
+  </footer>
+
+  <script src="palette.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

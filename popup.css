@@ -1,0 +1,114 @@
+* { box-sizing: border-box; }
+body {
+  width: 320px;
+  margin: 0;
+  font: 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: #1f2937;
+  background: #fff;
+}
+header {
+  padding: 12px 14px;
+  background: #4f46e5;
+  color: #fff;
+}
+.title { font-weight: 600; font-size: 15px; }
+.header-link {
+  float: right; background: rgba(255,255,255,.15); color: #fff;
+  border: none; border-radius: 4px; padding: 3px 8px; font: inherit; font-size: 11px; cursor: pointer;
+}
+.header-link:hover { background: rgba(255,255,255,.3); }
+.domain { opacity: .85; font-size: 12px; margin-top: 2px; overflow-wrap: anywhere; }
+
+main { padding: 8px 0; min-height: 60px; max-height: 360px; overflow-y: auto; }
+ul { list-style: none; margin: 0; padding: 0; }
+
+li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+li:hover { background: #f3f4f6; }
+li.active { background: #eef2ff; cursor: default; }
+
+.avatar {
+  flex: none;
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  color: #fff;
+  font-weight: 600;
+  display: grid; place-items: center;
+  font-size: 12px;
+}
+.info { flex: 1; min-width: 0; }
+.name { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.meta { font-size: 11px; color: #6b7280; }
+.tag {
+  font-size: 10px; font-weight: 600; color: #4f46e5;
+  background: #e0e7ff; border-radius: 999px; padding: 1px 7px; margin-left: 4px;
+}
+.name-input {
+  width: 100%; font: inherit; padding: 2px 4px;
+  border: 1px solid #a5b4fc; border-radius: 4px; outline: none;
+}
+
+.icon-btn {
+  border: none; background: transparent; cursor: pointer;
+  color: #6b7280; padding: 4px; border-radius: 4px; font-size: 13px;
+  visibility: hidden;
+}
+li:hover .icon-btn, .icon-btn.confirm { visibility: visible; }
+.icon-btn:hover { background: #e5e7eb; color: #111827; }
+.icon-btn.confirm { color: #fff; background: #dc2626; font-size: 11px; padding: 4px 6px; }
+
+.empty { padding: 16px 14px; color: #6b7280; text-align: center; }
+.error { margin: 6px 14px; padding: 8px; background: #fef2f2; color: #b91c1c; border-radius: 6px; font-size: 12px; }
+
+.tag.tab { color: #15803d; background: #dcfce7; }
+.banner {
+  margin: 0 10px 8px; padding: 8px 10px; border-radius: 6px;
+  background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; font-size: 12px;
+}
+.link-btn {
+  margin-top: 4px; padding: 0; border: none; background: none;
+  color: #15803d; font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer;
+}
+li.locked { cursor: default; opacity: .7; }
+
+.search { padding: 0 10px 6px; }
+.search input {
+  width: 100%; padding: 7px 10px; font: inherit; border: 1px solid #d1d5db; border-radius: 6px; outline: none;
+}
+.search input:focus { border-color: #818cf8; box-shadow: 0 0 0 3px #e0e7ff; }
+
+.avatar { cursor: pointer; border: 2px solid transparent; }
+.avatar:hover { border-color: #c7d2fe; }
+.avatar.labelled { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--label); }
+
+li.palette-row { cursor: default; padding: 4px 14px 10px 52px; gap: 6px; flex-wrap: wrap; }
+li.palette-row:hover { background: transparent; }
+.swatch {
+  width: 20px; height: 20px; border-radius: 50%; border: 2px solid #fff; cursor: pointer;
+  box-shadow: 0 0 0 1px #d1d5db; padding: 0;
+}
+.swatch:hover { transform: scale(1.15); }
+.swatch.selected { box-shadow: 0 0 0 2px #111827; }
+.swatch.none {
+  background: #fff; color: #6b7280; font-size: 11px; line-height: 16px; text-align: center;
+}
+[hidden] { display: none !important; }
+
+footer {
+  display: flex; flex-wrap: wrap; gap: 8px;
+  padding: 10px 14px;
+  border-top: 1px solid #e5e7eb;
+}
+footer button {
+  flex: 1 1 40%; padding: 8px 6px; white-space: nowrap; border-radius: 6px; font: inherit; font-weight: 500; cursor: pointer;
+}
+.primary { background: #4f46e5; color: #fff; border: 1px solid #4f46e5; }
+.primary:hover { background: #4338ca; }
+.secondary { background: #fff; color: #374151; border: 1px solid #d1d5db; }
+.secondary:hover { background: #f9fafb; }
+button:disabled { opacity: .6; cursor: wait; }

@@ -1,0 +1,62 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>MultiSession - Settings</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <div class="wrap">
+    <h1>MultiSession settings</h1>
+
+    <section>
+      <h2>Site groups</h2>
+      <p>Websites in one group share their accounts and switch together. For example, Google uses
+        google.com, youtube.com and gmail.com for one login.</p>
+      <div id="groups"></div>
+      <div class="row">
+        <button id="addGroupBtn" class="secondary">+ Add group</button>
+        <button id="saveGroupsBtn" class="primary">Save groups</button>
+      </div>
+      <p class="hint">Enter one website per line, like <code>youtube.com</code>. Accounts already saved for a
+        website move into its group. Close all separate-account tabs before changing groups.</p>
+      <div id="groupStatus" class="status" hidden></div>
+    </section>
+
+    <h1 class="sub">Backup</h1>
+
+    <section>
+      <h2>Export</h2>
+      <p>Download every saved account for every site as one JSON file.</p>
+      <label class="check">
+        <input type="checkbox" id="encrypt" checked>
+        Protect the backup with a password (recommended)
+      </label>
+      <div id="pwFields" class="fields">
+        <input type="password" id="pw" placeholder="Password (at least 8 characters)" autocomplete="new-password">
+        <input type="password" id="pw2" placeholder="Confirm password" autocomplete="new-password">
+        <p class="hint">If you forget this password, the backup cannot be opened. There is no way to recover it.</p>
+      </div>
+      <p id="plainWarn" class="warn" hidden>Without a password the file contains your login cookies as plain text. Anyone who has it can log in as you.</p>
+      <button id="exportBtn" class="primary">Export backup</button>
+    </section>
+
+    <section>
+      <h2>Import</h2>
+      <p>Restore accounts from a MultiSession backup file.</p>
+      <label class="check">
+        <input type="checkbox" id="replace">
+        Replace all existing saved accounts. If this is off, imported accounts are added to the ones you have.
+      </label>
+      <div class="fields">
+        <input type="password" id="importPw" placeholder="Backup password (only for protected backups)" autocomplete="current-password">
+      </div>
+      <input type="file" id="file" accept=".json,application/json" hidden>
+      <button id="importBtn" class="secondary">Choose backup file…</button>
+    </section>
+
+    <div id="status" class="status" hidden></div>
+  </div>
+  <script src="options.js"></script>
+</body>
+</html>
