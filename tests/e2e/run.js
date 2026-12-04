@@ -228,6 +228,25 @@ async function main() {
     r = await sw$(`return T.read(${t1});`);
     check('normal tab still bob', r.who === 'bob', r);
 
+    // ================= C2. New account inside a separate tab =================
+    section('C2. "+ New account in this tab"');
+    err = await swTry(`await T.call('newAccountInTab', { tabId: ${t1} });`);
+    check('not offered in a normal tab', /normal tab/.test(err || ''), err);
+    await sw$(`await T.call('newAccountInTab', { tabId: ${t2} }); await T.load(${t2});`);
+    r = await sw$(`return T.read(${t2});`);
+    check('separate tab now logged out with a new account', r.who === 'anonymous' && r.api === 'anonymous' && !r.note, r);
+    check('title shows the new account', /^\[Account 4\] /.test(r.title), r.title);
+    await sw$(`await T.nav(${t2}, '${BASE}/login?u=dave');`);
+    r = await sw$(`return T.read(${t2});`);
+    check('log in as dave in that tab', r.who === 'dave' && r.api === 'dave' && r.note === 'note-dave', r);
+    r = await sw$(`await chrome.tabs.reload(${t1}); await T.load(${t1}); return T.read(${t1});`);
+    check('normal tab still bob', r.who === 'bob' && r.note === 'note-bob', r);
+    st = await sw$(`return T.state(${t1});`);
+    check('4 accounts saved', st.sessions.length === 4, st.sessions.map((s) => s.name));
+    await sw$(`await T.call('switchTo', { tabId: ${t2}, id: '${acc1}' }); await T.load(${t2});`);
+    r = await sw$(`return T.read(${t2});`);
+    check('switch that tab back to alice', r.who === 'alice', r);
+
     // ================= D. Links opened from a separate tab =================
     section('D. Links opened from a separate tab keep its account');
     await sw$(`await chrome.scripting.executeScript({ target: { tabId: ${t2} }, func: () => document.getElementById('newtab').click() });`);
@@ -294,7 +313,7 @@ async function main() {
     section('G. Backup export / import');
     const backup = await sw$(`return T.call('exportAll', {});`);
     const count = Object.values(backup.sites).reduce((n, s) => n + s.sessions.length, 0);
-    check('export contains 3 accounts', count === 3, count);
+    check('export contains 4 accounts', count === 4, count);
     const res = await sw$(`return T.call('importAll', { backup: ${JSON.stringify(backup)}, replace: false });`);
     check('import of same backup updates, adds none', res.added === 0, res);
   } finally {

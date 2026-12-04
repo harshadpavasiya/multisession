@@ -571,6 +571,7 @@ const handlers = {
   importAll: (m) => exclusive(() => importAll(m.backup, m.replace)),
   openInNewTab: (m) => exclusive(() => openInNewTab(m.tabId, m.id || null)),
   returnToNormal: (m) => exclusive(() => returnTabToNormal(m.tabId)),
+  newAccountInTab: (m) => exclusive(() => newAccountInTab(m.tabId)),
   getGroups: () => getGroups(),
   saveGroups: (m) => exclusive(() => saveGroups(m.groups))
 };

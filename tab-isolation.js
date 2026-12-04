@@ -286,6 +286,18 @@ async function isoSwitchTab(tabId, sid) {
   await chrome.tabs.reload(tabId);
 }
 
+// Create a new empty account and switch only this separate tab to it.
+async function newAccountInTab(tabId) {
+  await isoReady;
+  const t = isoTabs.get(tabId);
+  if (!t) throw new Error('This is a normal tab. Use "+ New session" here.');
+  const data = await loadSite(t.key);
+  const session = { id: newId(), name: nextName(data.sessions), cookies: [], web: {}, updatedAt: Date.now() };
+  data.sessions.push(session);
+  await saveSite(t.key, data);
+  await isoSwitchTab(tabId, session.id);
+}
+
 async function returnTabToNormal(tabId) {
   await isoReady;
   const t = isoTabs.get(tabId);
